@@ -1,0 +1,13 @@
+.git
+.github
+*.md
+docs/
+tests/
+scripts/
+tls.key
+tls.crt
+tls.csr
+*.pem
+.env
+__pycache__/
+*.pyc

@@ -1,0 +1,36 @@
+# KubeArmorPolicy — AccuKnox open-source runtime security (CNCF Sandbox project)
+# Enforces Zero Trust at the kernel level using eBPF and Linux Security Modules (LSM).
+# Install KubeArmor: kubectl apply -f https://github.com/kubearmor/KubeArmor/releases/latest/download/k8s-deployment.yaml
+# This policy is applied AFTER KubeArmor is installed in the cluster.
+apiVersion: security.kubearmor.com/v1
+kind: KubeArmorPolicy
+metadata:
+  name: wisecow-restrict
+  namespace: wisecow
+  annotations:
+    description: >
+      Zero-trust runtime security policy for Wisecow pod.
+      Blocks unauthorized process execution and sensitive file access
+      using KubeArmor (AccuKnox open-source eBPF + LSM enforcement engine).
+      See https://accuknox.com/open-source
+spec:
+  selector:
+    matchLabels:
+      app: wisecow
+  process:
+    matchPaths:
+      # Wisecow requires /bin/bash and nc; do not block its runtime processes.
+      # curl is not installed in this image and is listed as defense in depth.
+      - path: /usr/bin/curl
+        action: Block
+  file:
+    matchPaths:
+      - path: /etc/shadow
+        action: Block
+      - path: /proc/sysrq-trigger
+        action: Block
+  network:
+    matchProtocols:
+      - protocol: raw
+        action: Block
+  action: Block

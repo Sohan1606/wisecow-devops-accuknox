@@ -1,0 +1,13 @@
+tls.key
+tls.crt
+tls.csr
+*.pem
+.env
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.idea/
+*.log
+system_health.log
+app_health.log

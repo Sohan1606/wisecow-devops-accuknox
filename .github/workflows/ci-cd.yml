@@ -1,0 +1,117 @@
+name: CI/CD Pipeline
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: sudo apt-get install -y shellcheck
+      - name: Lint wisecow.sh
+        run: shellcheck wisecow.sh
+      - name: Lint generate-tls-cert.sh
+        run: shellcheck scripts/generate-tls-cert.sh
+  build-and-push:
+    runs-on: ubuntu-latest
+    needs: lint
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/wisecow:latest
+            ghcr.io/${{ github.repository_owner }}/wisecow:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+  smoke-test:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.event_name == 'push'
+    steps:
+      - name: Pull image
+        run: docker pull ghcr.io/${{ github.repository_owner }}/wisecow:latest
+      - name: Run container
+        run: |
+          docker run -d -p 4499:4499 --name wisecow-smoke ghcr.io/${{ github.repository_owner }}/wisecow:latest
+          sleep 5
+      - name: Verify HTTP 200
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4499)
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "SMOKE TEST FAILED: Expected 200, got $STATUS"
+            docker logs wisecow-smoke
+            exit 1
+          fi
+          echo "SMOKE TEST PASSED"
+      - name: Cleanup
+        if: always()
+        run: docker stop wisecow-smoke && docker rm wisecow-smoke
+  python-tests:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+  deploy:
+    name: Deploy to configured Kubernetes cluster
+    needs: [smoke-test, python-tests]
+    if: github.event_name == 'push' && vars.ENABLE_K8S_DEPLOY == 'true'
+    environment: assessment-deploy
+    runs-on: [self-hosted, linux, wisecow-ephemeral]
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure kubectl context
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
+        run: |
+          test -n "$KUBECONFIG_B64" || { echo 'KUBECONFIG_B64 secret is required'; exit 1; }
+          mkdir -p "$HOME/.kube"
+          printf '%s' "$KUBECONFIG_B64" | base64 --decode > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+      - name: Render image reference and apply manifests
+        env:
+          GHCR_OWNER: ${{ github.repository_owner }}
+        run: |
+          OWNER="$(printf '%s' "$GHCR_OWNER" | tr '[:upper:]' '[:lower:]')"
+          sed -i "s|ghcr.io/__GHCR_USERNAME__/wisecow:latest|ghcr.io/${OWNER}/wisecow:${GITHUB_SHA}|" k8s/deployment.yaml
+          kubectl apply -f k8s/namespace.yaml
+          openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+            -keyout "$RUNNER_TEMP/wisecow-tls.key" -out "$RUNNER_TEMP/wisecow-tls.crt" \
+            -subj '/CN=wisecow.local/O=wisecow-assessment' \
+            -addext 'subjectAltName=DNS:wisecow.local'
+          kubectl create secret tls wisecow-tls --cert="$RUNNER_TEMP/wisecow-tls.crt" \
+            --key="$RUNNER_TEMP/wisecow-tls.key" -n wisecow --dry-run=client -o yaml | kubectl apply -f -
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/ingress.yaml
+          kubectl rollout status deployment/wisecow -n wisecow --timeout=180s
+      - name: Remove temporary credentials
+        if: always()
+        run: |
+          rm -f "$HOME/.kube/config" "$RUNNER_TEMP/wisecow-tls.key" "$RUNNER_TEMP/wisecow-tls.crt"

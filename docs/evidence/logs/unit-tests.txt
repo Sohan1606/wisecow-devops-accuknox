@@ -1,0 +1,22 @@
+test_connection_error_is_down (test_app_health_checker.CheckerTests.test_connection_error_is_down) ... ok
+test_exit_code_all_up (test_app_health_checker.CheckerTests.test_exit_code_all_up) ... ok
+test_exit_code_any_down (test_app_health_checker.CheckerTests.test_exit_code_any_down) ... ok
+test_http_200_is_up (test_app_health_checker.CheckerTests.test_http_200_is_up) ... ok
+test_http_201_is_up (test_app_health_checker.CheckerTests.test_http_201_is_up) ... ok
+test_http_404_is_down (test_app_health_checker.CheckerTests.test_http_404_is_down) ... ok
+test_http_500_is_down (test_app_health_checker.CheckerTests.test_http_500_is_down) ... ok
+test_retry_logic (test_app_health_checker.CheckerTests.test_retry_logic) ... ok
+test_timeout_is_down (test_app_health_checker.CheckerTests.test_timeout_is_down) ... ok
+test_cpu_above_threshold (test_system_health_monitor.MonitorTests.test_cpu_above_threshold) ... ok
+test_cpu_below_threshold (test_system_health_monitor.MonitorTests.test_cpu_below_threshold) ... ok
+test_disk_above_threshold (test_system_health_monitor.MonitorTests.test_disk_above_threshold) ... ok
+test_disk_below_threshold (test_system_health_monitor.MonitorTests.test_disk_below_threshold) ... ok
+test_log_format (test_system_health_monitor.MonitorTests.test_log_format) ... ok
+test_memory_above_threshold (test_system_health_monitor.MonitorTests.test_memory_above_threshold) ... ok
+test_memory_below_threshold (test_system_health_monitor.MonitorTests.test_memory_below_threshold) ... ok
+test_process_count_above_threshold (test_system_health_monitor.MonitorTests.test_process_count_above_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.099s
+
+OK

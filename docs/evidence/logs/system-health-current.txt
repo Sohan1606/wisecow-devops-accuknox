@@ -1,0 +1,4 @@
+2026-12-16T12:04:41 [OK] CPU 0.5% (threshold: 80.0%)
+2026-12-16T12:04:41 [OK] Memory 26.1% (threshold: 80.0%)
+2026-12-16T12:04:41 [OK] Disk 26.3% (threshold: 80.0%)
+2026-12-16T12:04:41 [OK] Process 101 (threshold: 300)

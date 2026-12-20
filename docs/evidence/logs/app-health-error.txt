@@ -1,0 +1,1 @@
+2026-12-16T12:04:42 [DOWN] https://nonexistent.invalid.example (Connection error: [Errno -2] Name or service not known, 0.005s)
