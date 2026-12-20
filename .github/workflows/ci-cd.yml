@@ -44,11 +44,14 @@ jobs:
             ghcr.io/${{ steps.image.outputs.owner_lc }}/wisecow:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-  smoke-test:
+    smoke-test:
     runs-on: ubuntu-latest
     needs: build-and-push
     if: github.event_name == 'push'
     steps:
+      - name: Normalize image owner
+        id: image
+        run: echo "owner_lc=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
       - name: Pull image
         run: docker pull ghcr.io/${{ steps.image.outputs.owner_lc }}/wisecow:latest
       - name: Run container
@@ -65,9 +68,9 @@ jobs:
             exit 1
           fi
           echo "SMOKE TEST PASSED"
-       - name: Cleanup
-         if: always()
-         run: docker rm -f wisecow-smoke 2>$null; exit 0
+      - name: Cleanup
+        if: always()
+        run: docker rm -f wisecow-smoke || true
   python-tests:
     runs-on: ubuntu-latest
     needs: lint
