@@ -65,9 +65,9 @@ jobs:
             exit 1
           fi
           echo "SMOKE TEST PASSED"
-      - name: Cleanup
-        if: always()
-        run: docker stop wisecow-smoke && docker rm wisecow-smoke
+       - name: Cleanup
+         if: always()
+         run: docker rm -f wisecow-smoke 2>$null; exit 0
   python-tests:
     runs-on: ubuntu-latest
     needs: lint
