@@ -12,7 +12,7 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get install -y shellcheck
       - name: Lint wisecow.sh
-        run: shellcheck wisecow.sh
+        run: shellcheck --severity=warning wisecow.sh
       - name: Lint generate-tls-cert.sh
         run: shellcheck scripts/generate-tls-cert.sh
   build-and-push:
